@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureVault - Password Manager</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Authentication Screen -->
+    <div id="authScreen" class="auth-container">
+        <div class="auth-card">
+            <h1 style="text-align: center; color: #667eea; margin-bottom: 30px;">🔐 SecureVault</h1>
+            
+            <div id="loginForm">
+                <h2 style="margin-bottom: 20px;">Sign In</h2>
+                <form id="loginFormElement">
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" id="loginEmail" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" id="loginPassword" class="form-input" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+                </form>
+                <p style="text-align: center; margin-top: 20px;">
+                    Don't have an account? 
+                    <a href="#" id="showSignup" style="color: #667eea;">Sign up</a>
+                </p>
+            </div>
+
+            <div id="signupForm" class="hidden">
+                <h2 style="margin-bottom: 20px;">Create Account</h2>
+                <form id="signupFormElement">
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" id="signupEmail" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" id="signupPassword" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Confirm Password</label>
+                        <input type="password" id="confirmPassword" class="form-input" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+                </form>
+                <p style="text-align: center; margin-top: 20px;">
+                    Already have an account? 
+                    <a href="#" id="showLogin" style="color: #667eea;">Sign in</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="appScreen" class="hidden">
+        <div class="container">
+            <div class="user-info">
+                <div>
+                    <span>Welcome back, <strong id="userEmail"></strong></span>
+                </div>
+                <button id="logoutBtn" class="btn btn-secondary logout-btn">Logout</button>
+            </div>
+
+            <div class="app-header">
+                <h1 class="app-title">🔐 SecureVault</h1>
+                <p class="app-subtitle">Generate strong passwords and store them securely</p>
+            </div>
+
+            <div class="main-content">
+                <!-- Password Generator -->
+                <div class="card">
+                    <h2 class="card-title">🎲 Password Generator</h2>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Length: <span id="lengthValue">16</span></label>
+                        <input type="range" id="lengthSlider" class="slider" min="8" max="64" value="16">
+                    </div>
+
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="includeUppercase" class="checkbox" checked>
+                            <label for="includeUppercase">Uppercase (A-Z)</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="includeLowercase" class="checkbox" checked>
+                            <label for="includeLowercase">Lowercase (a-z)</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="includeNumbers" class="checkbox" checked>
+                            <label for="includeNumbers">Numbers (0-9)</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="includeSymbols" class="checkbox" checked>
+                            <label for="includeSymbols">Symbols (!@#$)</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="excludeSimilar" class="checkbox">
+                            <label for="excludeSimilar">Exclude similar (0,O,l,1)</label>
+                        </div>
+                    </div>
+
+                    <button id="generateBtn" class="btn btn-primary btn-full">Generate Password</button>
+
+                    <div class="password-display" id="passwordDisplay">
+                        Click "Generate Password" to create a secure password
+                        <button id="copyPasswordBtn" class="btn btn-secondary copy-btn hidden">Copy</button>
+                    </div>
+
+                    <button id="savePasswordBtn" class="btn btn-secondary btn-full hidden">Save to Vault</button>
+                </div>
+
+                <!-- Quick Add -->
+                <div class="card">
+                    <h2 class="card-title">➕ Quick Add to Vault</h2>
+                    <form id="quickAddForm">
+                        <div class="form-group">
+                            <label class="form-label">Title *</label>
+                            <input type="text" id="quickTitle" class="form-input" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Username</label>
+                            <input type="text" id="quickUsername" class="form-input">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Password *</label>
+                            <input type="password" id="quickPassword" class="form-input" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Website URL</label>
+                            <input type="url" id="quickUrl" class="form-input">
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-full">Add to Vault</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Vault Section -->
+            <div class="vault-section">
+                <div class="vault-header">
+                    <h2 class="card-title">🗄️ Password Vault</h2>
+                    <input type="text" id="searchBox" class="search-box" placeholder="Search your vault...">
+                </div>
+                <div id="vaultItems">
+                    <p style="text-align: center; color: #666; padding: 40px;">Your vault is empty. Add some passwords to get started!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Edit Vault Item</h3>
+                <button class="close-btn" id="closeEditModal">&times;</button>
+            </div>
+            <form id="editForm">
+                <div class="form-group">
+                    <label class="form-label">Title *</label>
+                    <input type="text" id="editTitle" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Username</label>
+                    <input type="text" id="editUsername" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password *</label>
+                    <input type="password" id="editPassword" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Website URL</label>
+                    <input type="url" id="editUrl" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Notes</label>
+                    <textarea id="editNotes" class="form-input" rows="3"></textarea>
+                </div>
+                <div style="display: flex; gap: 15px; margin-top: 20px;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">Save Changes</button>
+                    <button type="button" id="cancelEdit" class="btn btn-secondary" style="flex: 1;">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <script src="logic.js"></script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9894e364002790d6',t:'MTc1OTU4MzA5OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
